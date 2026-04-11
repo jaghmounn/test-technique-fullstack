@@ -36,24 +36,7 @@ public class PricingService {
     private final QuoteRepository quoteRepository;
     private final ObjectMapper objectMapper;
 
-    /**
-     * Calculate a quote based on the provided request.
-     *
-     * TODO: Implement the calculateQuote method with the following logic:
-     * 1. Validate and load the Product from productRepository (throw IllegalArgumentException if not found)
-     * 2. Validate and load the Zone from zoneRepository by code (throw IllegalArgumentException if not found)
-     * 3. Load the PricingRule for the product from pricingRuleRepository
-     * 4. Determine the age category using AgeCategory.fromAge(clientAge)
-     * 5. Get the appropriate age factor using getAgeFactor() helper below
-     * 6. Calculate: finalPrice = baseRate × ageFactor × zoneRiskCoefficient (rounded to 2 decimals)
-     * 7. Build an appliedRules list describing each step of the calculation
-     * 8. Create and save a Quote entity with all calculated values
-     * 9. Return a QuoteResponse using the mapToResponse() helper below
-     *
-     * @param request the quote request containing productId, zoneCode, clientName, clientAge
-     * @return the calculated quote response
-     * @throws IllegalArgumentException if product, zone, or pricing rule not found
-     */
+
     @Transactional
     public QuoteResponse calculateQuote(QuoteRequest request) {
         log.info("Calculating quote for client: {}, age: {}, product: {}, zone: {}",
@@ -78,14 +61,7 @@ public class PricingService {
         BigDecimal finalPrice = calculateFinalPrice(baseRate, ageFactor, zoneCoefficient);
 
         // Step 6: Build applied rules list
-        List<String> appliedRules = new ArrayList<>();
-        appliedRules.add("Product: " + product.getName());
-        appliedRules.add("Base Rate: " + baseRate + " TND");
-        appliedRules.add("Age Category: " + ageCategory.name() + " (Age " + request.getClientAge() + ")");
-        appliedRules.add("Age Factor: " + ageFactor);
-        appliedRules.add("Zone: " + zone.getName() + " (" + zone.getCode() + ")");
-        appliedRules.add("Zone Risk Coefficient: " + zoneCoefficient);
-        appliedRules.add("Calculation: " + baseRate + " × " + ageFactor + " × " + zoneCoefficient + " = " + finalPrice + " TND");
+        List<String> appliedRules = buildAppliedRules(product, baseRate, ageCategory, request.getClientAge(), ageFactor, zone, zoneCoefficient, finalPrice);
 
         String rulesJson = convertRulesToJson(appliedRules);
 
@@ -130,14 +106,7 @@ public class PricingService {
                         new IllegalArgumentException("Pricing rule not found for product id: " + productId));
     }
 
-    /**
-     * Get the age factor for a specific age category from a pricing rule.
-     * This helper is provided — use it in your calculateQuote implementation.
-     *
-     * @param pricingRule the pricing rule containing age factors
-     * @param ageCategory the age category (YOUNG, ADULT, SENIOR, ELDERLY)
-     * @return the appropriate age factor as BigDecimal
-     */
+     // Get Age Factor based on age category
     private BigDecimal getAgeFactor(PricingRule pricingRule, AgeCategory ageCategory) {
         return switch (ageCategory) {
             case YOUNG -> pricingRule.getAgeFactorYoung();
@@ -147,7 +116,7 @@ public class PricingService {
         };
     }
 
-
+      // Calculate final price using the formula: Final Price = Base Rate × Age Factor × Zone Risk Coefficient
     private BigDecimal calculateFinalPrice(
             BigDecimal baseRate,
             BigDecimal ageFactor,
@@ -159,13 +128,22 @@ public class PricingService {
                 .setScale(2, RoundingMode.HALF_UP);
     }
 
-    /**
-     * Convert a list of applied rules to a JSON string for storage.
-     * This helper is provided — use it in your calculateQuote implementation.
-     *
-     * @param rules the list of rule descriptions
-     * @return the JSON string representation
-     */
+     //Build the list of applied rules for a quote calculation.
+    private List<String> buildAppliedRules(Product product, BigDecimal baseRate, AgeCategory ageCategory,
+                                          int clientAge, BigDecimal ageFactor, Zone zone,
+                                          BigDecimal zoneCoefficient, BigDecimal finalPrice) {
+        List<String> appliedRules = new ArrayList<>();
+        appliedRules.add("Product: " + product.getName());
+        appliedRules.add("Base Rate: " + baseRate + " TND");
+        appliedRules.add("Age Category: " + ageCategory.name() + " (Age " + clientAge + ")");
+        appliedRules.add("Age Factor: " + ageFactor);
+        appliedRules.add("Zone: " + zone.getName() + " (" + zone.getCode() + ")");
+        appliedRules.add("Zone Risk Coefficient: " + zoneCoefficient);
+        appliedRules.add("Calculation: " + baseRate + " × " + ageFactor + " × " + zoneCoefficient + " = " + finalPrice + " TND");
+        return appliedRules;
+    }
+
+        // Convert the list of applied rules to a JSON string for storage
     private String convertRulesToJson(List<String> rules) {
         try {
             return objectMapper.writeValueAsString(rules);
@@ -175,14 +153,7 @@ public class PricingService {
         }
     }
 
-    /**
-     * Convert a Quote entity to a QuoteResponse DTO.
-     * This helper is provided — use it in your calculateQuote implementation.
-     *
-     * @param quote the quote entity
-     * @param appliedRules the list of applied rules
-     * @return the quote response DTO
-     */
+       // Map Quote entity to QuoteResponse
     private QuoteResponse mapToResponse(Quote quote, List<String> appliedRules) {
         return QuoteResponse.builder()
                 .quoteId(quote.getId())
@@ -197,28 +168,21 @@ public class PricingService {
                 .build();
     }
 
-    /**
-     * Get a quote by ID.
-     * This method is provided as a reference for how to retrieve and return quotes.
-     *
-     * @param id the quote ID
-     * @return the quote response
-     * @throws IllegalArgumentException if quote not found
-     */
-    public QuoteResponse getQuote(Long id) {
-        Quote quote = quoteRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Quote not found with ID: " + id));
-
+      // Handles deserialization of applied rules and mapping.
+    private QuoteResponse mapQuoteToResponse(Quote quote) {
         List<String> appliedRules = deserializeRules(quote.getAppliedRules());
         return mapToResponse(quote, appliedRules);
     }
 
-    /**
-     * Deserialize the rules JSON string back to a list.
-     *
-     * @param rulesJson the JSON string
-     * @return the list of rules
-     */
+      // Get a single quote by ID
+    public QuoteResponse getQuote(Long id) {
+        Quote quote = quoteRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Quote not found with ID: " + id));
+
+        return mapQuoteToResponse(quote);
+    }
+
+      //Deserialize the rules JSON string back to a list.
     private List<String> deserializeRules(String rulesJson) {
         try {
             return objectMapper.readValue(rulesJson,
@@ -229,47 +193,24 @@ public class PricingService {
         }
     }
 
-    /**
-     * Get all quotes from the database.
-     *
-     * @return list of all quote responses
-     */
+        // Get all quotes without filters
     public List<QuoteResponse> getAllQuotes() {
         return quoteRepository.findAll().stream()
-                .map(quote -> {
-                    List<String> appliedRules = deserializeRules(quote.getAppliedRules());
-                    return mapToResponse(quote, appliedRules);
-                })
+                .map(this::mapQuoteToResponse)
                 .toList();
     }
 
-    /**
-     * Get quotes filtered by product ID.
-     *
-     * @param productId the product ID
-     * @return list of quote responses for the specified product
-     */
+       // Get quotes filtered  by product ID
     public List<QuoteResponse> getQuotesByProductId(Long productId) {
         return quoteRepository.findByProductId(productId).stream()
-                .map(quote -> {
-                    List<String> appliedRules = deserializeRules(quote.getAppliedRules());
-                    return mapToResponse(quote, appliedRules);
-                })
+                .map(this::mapQuoteToResponse)
                 .toList();
     }
 
-    /**
-     * Get quotes with final price above a minimum threshold.
-     *
-     * @param minPrice the minimum price threshold
-     * @return list of quote responses with finalPrice >= minPrice
-     */
+         // Get quotes filtered by minimum final price
     public List<QuoteResponse> getQuotesAbovePrice(Double minPrice) {
         return quoteRepository.findByFinalPriceAbove(new java.math.BigDecimal(minPrice)).stream()
-                .map(quote -> {
-                    List<String> appliedRules = deserializeRules(quote.getAppliedRules());
-                    return mapToResponse(quote, appliedRules);
-                })
+                .map(this::mapQuoteToResponse)
                 .toList();
     }
 }

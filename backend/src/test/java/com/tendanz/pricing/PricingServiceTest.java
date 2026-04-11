@@ -25,20 +25,10 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Test class for PricingService.
- *
- * TODO: Implement at least 5 test cases covering:
- * - Quote calculation for different age categories (YOUNG, ADULT, SENIOR,
- * ELDERLY)
- * - Different zone risk coefficients
- * - Edge cases (minimum age 18, maximum age 99, boundary between categories)
- * - Error handling (invalid product ID, invalid zone code)
- * - Quote retrieval by ID
- *
- * The @BeforeEach setUp() method below creates test data you can use.
- * Add your test methods below the existing structure.
- */
+
+  // Test class for PricingService.
+ 
+ 
 @DataJpaTest
 @Import({ PricingService.class, ObjectMapper.class })
 class PricingServiceTest {
@@ -77,11 +67,10 @@ class PricingServiceTest {
                                                 "Pricing rule for product 1 not found - check data.sql"));
         }
 
-        /**
-         * TODO: Test quote calculation for an adult client (age 25-45).
-         *
-         * Expected: 500.00 × 1.00 (adult) × 1.20 (Tunis) = 600.00 TND
-         */
+        
+          //Test quote calculation for an adult client (age 25-45).
+          //Expected: 500.00 × 1.00 (adult) × 1.20 (Tunis) = 600.00 TND
+        
         @Test
         void testCalculateQuoteForAdult() {
                 QuoteRequest request = QuoteRequest.builder()
@@ -103,7 +92,7 @@ class PricingServiceTest {
         }
 
         /**
-         * TODO: Test quote calculation for a young client (age 18-24).
+         *  Test quote calculation for a young client (age 18-24).
          *
          * Expected: 500.00 × 1.30 (young) × 1.20 (Tunis) = 780.00 TND
          */
@@ -126,7 +115,7 @@ class PricingServiceTest {
         }
 
         /**
-         * TODO: Test quote calculation for a senior client (age 46-65).
+         *  Test quote calculation for a senior client (age 46-65).
          *
          * Expected: 500.00 × 1.20 (senior) × 1.20 (Tunis) = 720.00 TND
          */
@@ -171,7 +160,7 @@ class PricingServiceTest {
         }
 
         /**
-         * TODO: Test that requesting a quote with an invalid product ID
+         *  Test that requesting a quote with an invalid product ID
          * throws IllegalArgumentException.
          */
         @Test
@@ -187,7 +176,7 @@ class PricingServiceTest {
         }
 
         /**
-         * TODO: Test that requesting a quote with an invalid zone code
+         *  Test that requesting a quote with an invalid zone code
          * throws IllegalArgumentException.
          */
         @Test
@@ -399,4 +388,6 @@ class PricingServiceTest {
 
                 assertTrue(above1000.isEmpty());
         }
+
+        
 }

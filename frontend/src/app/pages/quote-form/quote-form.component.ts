@@ -7,30 +7,14 @@ import { ProductService } from '../../services/product.service';
 import { Product } from '../../models/product.model';
 import { Subject, takeUntil } from 'rxjs';
 
-/**
- * Available zones with their codes (must match backend data.sql)
- */
+  //Zones with their codes (used in the form dropdown)
 const ZONES = [
   { code: 'TUN', name: 'Grand Tunis' },
   { code: 'SFX', name: 'Sfax' },
   { code: 'SOU', name: 'Sousse' }
 ];
 
-/**
- * Component for creating a new quote
- *
- * TODO: Candidate must implement the following:
- * 1. Load products from ProductService on init and populate the product dropdown
- *
- * 2. Implement form submission in onSubmit():
- *    - Validate form before submission
- *    - Build a QuoteRequest from form values
- *    - Call QuoteService.createQuote()
- *    - Show success/error message
- *    - Navigate to quote detail page on success
- *
- * 3. Handle loading state while API request is in progress
- */
+
 @Component({
   selector: 'app-quote-form',
   standalone: true,
@@ -49,9 +33,7 @@ export class QuoteFormComponent implements OnInit, OnDestroy {
   errorMessage: string | null = null;
   successMessage: string | null = null;
 
-  /**
-   * Used to properly unsubscribe from observables (prevents memory leaks)
-   */
+ 
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -91,22 +73,7 @@ export class QuoteFormComponent implements OnInit, OnDestroy {
       });
   }
 
-  /**
-   * Submit the form
-   *
-   * 1. Check if form is valid (mark all fields as touched if invalid)
-   * 2. Set this.submitted = true (for validation feedback)
-   * 3. If invalid, return
-   * 4. Set this.loading = true
-   * 5. Call this.quoteService.createQuote(this.form.value)
-   * 6. On success:
-   *    - Show success message
-   *    - Navigate to quote detail: this.router.navigate(['/quotes', response.id])
-   * 7. On error:
-   *    - Show error message
-   *    - Set this.loading = false
-   * 8. Unsubscribe properly (use takeUntilDestroyed or unsubscribe)
-   */
+   //Submit form handler
   onSubmit(): void {
     this.submitted = true;
     this.errorMessage = null;
@@ -148,33 +115,25 @@ export class QuoteFormComponent implements OnInit, OnDestroy {
       });
   }
 
-  /**
-   * Cleanup subscriptions when component is destroyed
-   */
+    // Clean up subscriptions on component destroy
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
   }
 
-  /**
-   * Check if a form field has an error (provided helper)
-   */
+    // Check if a form field has a specific error (provided helper)
   hasError(fieldName: string, errorType: string): boolean {
     const field = this.form.get(fieldName);
     return !!(field && field.hasError(errorType) && (field.dirty || field.touched || this.submitted));
   }
 
-  /**
-   * Check if a form field is invalid (provided helper)
-   */
+    // Check if a form field is invalid (provided helper)
   isFieldInvalid(fieldName: string): boolean {
     const field = this.form.get(fieldName);
     return !!(field && field.invalid && (field.dirty || field.touched || this.submitted));
   }
 
-  /**
-   * Get error message for a field (provided helper)
-   */
+    // Get error message for a form field (provided helper)
   getErrorMessage(fieldName: string): string {
     const field = this.form.get(fieldName);
     if (!field || !field.errors) return '';

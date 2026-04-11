@@ -7,27 +7,7 @@ import { ProductService } from '../../services/product.service';
 import { QuoteResponse } from '../../models/quote.model';
 import { Product } from '../../models/product.model';
 
-/**
- * Component for displaying a list of all quotes
- *
- * TODO: Candidate must implement the following:
- * 1. Load all quotes on component initialization using QuoteService.getQuotes()
- *
- * 2. Load products for filter dropdown using ProductService.getProducts()
- *
- * 3. Implement filtering in applyFilters():
- *    - Build filter object from selectedProductId and minPrice
- *    - Call QuoteService.getQuotes(filters)
- *    - Update filteredQuotes with results
- *
- * 4. Implement sorting in sortQuotes():
- *    - Sort by creation date (ascending/descending)
- *    - Sort by final price (ascending/descending)
- *
- * 5. Implement viewQuote() to navigate to /quotes/:id
- *
- * 6. Handle loading and error states
- */
+
 @Component({
   selector: 'app-quote-list',
   standalone: true,
@@ -63,10 +43,10 @@ export class QuoteListComponent implements OnInit {
     this.loadQuotes();
   }
 
-  /**
-   * Load all quotes from backend
-   * Keeps UI reactive with loading + error handling
-   */
+  
+    // Load all quotes from backend
+    // Keeps UI reactive with loading + error handling
+
   private loadQuotes(filters: any = null): void {
     this.loading = true;
     this.errorMessage = null;
@@ -89,9 +69,9 @@ export class QuoteListComponent implements OnInit {
     });
   }
 
-  /**
-   * Load products for filter dropdown
-   */
+  
+    // Load products for filter dropdown
+   
   private loadProducts(): void {
     this.productService.getProducts().subscribe({
       next: (data: Product[]) => {
@@ -104,16 +84,7 @@ export class QuoteListComponent implements OnInit {
     });
   }
 
-  /**
-   * Apply filters to the quotes
-   *
-   * TODO: Implement filtering
-   * - Get filter values from component properties
-   * - Call quoteService.getQuotes(filters)
-   * - Update filteredQuotes with results
-   * - Call sortQuotes() after receiving results
-   * - Handle errors
-   */
+   // Apply filters to the quotes
   applyFilters(): void {
     // Build dynamic filter object (only send defined values)
     const filters: any = {};
@@ -144,9 +115,9 @@ export class QuoteListComponent implements OnInit {
     });
   }
 
-  /**
-   * Reset all filters and reload all quotes
-   */
+  
+   // Reset all filters and reload all quotes
+   
   resetFilters(): void {
     this.selectedProductId = null;
     this.minPrice = null;
@@ -155,9 +126,9 @@ export class QuoteListComponent implements OnInit {
     this.loadQuotes();
   }
 
-  /**
-   * Toggle sort direction or change sort field
-   */
+  
+   // Toggle sort direction or change sort field
+   
   changeSortField(field: 'date' | 'price'): void {
     if (this.sortField === field) {
       this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
@@ -168,14 +139,8 @@ export class QuoteListComponent implements OnInit {
     this.sortQuotes();
   }
 
-  /**
-   * Sort filteredQuotes in memory
-   *
-   * TODO: Implement sorting
-   * - For 'date': sort by createdAt
-   * - For 'price': sort by finalPrice
-   * - Apply sortDirection (asc/desc)
-   */
+   // Sort filteredQuotes in memory
+  
   private sortQuotes(): void {
     const direction = this.sortDirection === 'asc' ? 1 : -1;
 
@@ -194,12 +159,8 @@ export class QuoteListComponent implements OnInit {
     });
   }
 
-  /**
-   * Navigate to quote detail page
-   *
-   * TODO: Implement navigation to /quotes/:id
-   * Hint: use this.router.navigate(['/quotes', id])
-   */
+  // Navigate to quote detail page
+   
   viewQuote(id: number): void {
     // Clean navigation to detail page
     this.router.navigate(['/quotes', id]);

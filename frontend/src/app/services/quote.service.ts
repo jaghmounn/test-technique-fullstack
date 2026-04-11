@@ -13,98 +13,74 @@ export class QuoteService {
   private readonly endpoint = '/quotes';
 
   constructor(private http: HttpClient) {}
-
-  /**
-   * Create a new quote
-   * POST /api/quotes
-   *
-   * @param request Quote request data
-   * @returns Observable of the created quote response with calculated pricing
-   *
-   * TODO: Implement this method
-   */
+  
+  // create quote
   createQuote(request: QuoteRequest): Observable<QuoteResponse> {
-    return this.http.post<QuoteResponse>(
-      `${this.apiUrl}${this.endpoint}`,
-      request
-    ).pipe(
-      catchError(this.handleError)
-    );
+    return this.http
+      .post<QuoteResponse>(`${this.apiUrl}${this.endpoint}`, request)
+      .pipe(catchError(this.handleError));
   }
-
-  /**
-   * Get a single quote by ID
-   * GET /api/quotes/:id
-   *
-   * @param id Quote ID
-   * @returns Observable of the quote details
-   *
-   * TODO: Implement this method
-   */
+  
+  // get quote by ID
   getQuote(id: number): Observable<QuoteResponse> {
-    return this.http.get<QuoteResponse>(
-      `${this.apiUrl}${this.endpoint}/${id}`
-    ).pipe(
-      catchError(this.handleError)
-    );
+    return this.http
+      .get<QuoteResponse>(`${this.apiUrl}${this.endpoint}/${id}`)
+      .pipe(catchError(this.handleError));
+  }
+   
+  // get quote with filters
+  getQuotes(filters?: { productId?: number; minPrice?: number }): Observable<QuoteResponse[]> {
+    const params = this.buildQueryParams(filters);
+
+    return this.http
+      .get<QuoteResponse[]>(`${this.apiUrl}${this.endpoint}`, { params })
+      .pipe(catchError(this.handleError));
   }
 
-  /**
-   * Get all quotes with optional filtering
-   * GET /api/quotes?productId=X&minPrice=Y
-   *
-   * @param filters Optional filter criteria
-   * @param filters.productId Filter by product ID
-   * @param filters.minPrice Filter by minimum price
-   * @returns Observable of array of quotes
-   *
-   * TODO: Implement this method
-   */
-  getQuotes(filters?: { productId?: number; minPrice?: number }): Observable<QuoteResponse[]> {
+
+  private buildQueryParams(filters?: { productId?: number; minPrice?: number }): HttpParams {
     let params = new HttpParams();
 
-    if (filters?.productId !== undefined) {
-      params = params.set('productId', filters.productId);
+    if (!filters) {
+      return params;
     }
 
-    if (filters?.minPrice !== undefined) {
-      params = params.set('minPrice', filters.minPrice);
+    if (filters.productId !== undefined) {
+      params = params.set('productId', String(filters.productId));
     }
 
-    return this.http.get<QuoteResponse[]>(
-      `${this.apiUrl}${this.endpoint}`,
-      { params }
-    ).pipe(
-      catchError(this.handleError)
-    );
+    if (filters.minPrice !== undefined) {
+      params = params.set('minPrice', String(filters.minPrice));
+    }
+
+    return params;
   }
 
-  /**
-   * Handle HTTP errors
-   *
-   * @param error The error object from HttpClient
-   * @returns Observable that throws a user-friendly error message
-   *
-   * TODO: Implement error handling
-   * - Log error to console for debugging
-   * - Extract error message from backend response or use default
-   * - Return Observable error with appropriate message
-   */
+  // Handle HTTP ERRORS
   private handleError(error: any): Observable<never> {
     console.error('Quote service error:', error);
 
-    let message = 'Failed to process quote. Please try again later.';
+    const message = this.getErrorMessage(error);
+    return throwError(() => new Error(message));
+  }
 
+  private getErrorMessage(error: any): string {
     if (error?.error?.message) {
-      message = error.error.message;
-    } else if (error.status === 0) {
-      message = 'Cannot connect to server.';
-    } else if (error.status >= 500) {
-      message = 'Server error occurred.';
-    } else if (error.status === 400) {
-      message = 'Invalid request.';
+      return error.error.message;
     }
 
-    return throwError(() => new Error(message));
+    if (error?.status === 0) {
+      return 'Cannot connect to server.';
+    }
+
+    if (error?.status >= 500) {
+      return 'Server error occurred.';
+    }
+
+    if (error?.status === 400) {
+      return 'Invalid request.';
+    }
+
+    return 'Failed to process quote. Please try again later.';
   }
 }

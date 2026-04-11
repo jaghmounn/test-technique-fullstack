@@ -14,47 +14,35 @@ export class ProductService {
 
   constructor(private http: HttpClient) {}
 
-  /**
-   * Get all available products
-   * GET /api/products
-   *
-   * @returns Observable of array of products
-   *
-   * TODO: Implement this method
-   * - GET from ${this.apiUrl}${this.endpoint}
-   * - Handle errors with catchError
-   */
+  // Fetch the list of products from the backend API.
+  // This is the main entry point for the product page.
   getProducts(): Observable<Product[]> {
-    // 1. GET from ${this.apiUrl}/products
-    // 2. Handle errors with catchError
-    // 3. Return Observable<Product[]>
-
-    return this.http.get<Product[]>(
-      `${this.apiUrl}${this.endpoint}`
-    ).pipe(
-      catchError(this.handleError)
-    );
+    return this.http
+      .get<Product[]>(this.buildUrl())
+      .pipe(catchError(this.handleError));
   }
 
-  /**
-   * Handle HTTP errors
-   *
-   * @param error The error object from HttpClient
-   * @returns Observable that throws a user-friendly error message
-   *
-   * TODO: Implement error handling if needed
-   */
+  // Construct the full API URL once so it’s easy to change later.
+  private buildUrl(): string {
+    return `${this.apiUrl}${this.endpoint}`;
+  }
+
+  // Handle HTTP errors consistently for the product service.
   private handleError(error: any): Observable<never> {
     console.error('Product service error:', error);
+    return throwError(() => new Error(this.getErrorMessage(error)));
+  }
 
-    let message = 'Failed to load products. Please try again later.';
-
+  // Turn an HTTP error into a friendly string for the UI.
+  private getErrorMessage(error: any): string {
     if (error?.error?.message) {
-      message = error.error.message;
-    } else if (error.status === 0) {
-      message = 'Backend is unreachable.';
+      return error.error.message;
     }
 
-    return throwError(() => new Error(message));
+    if (error?.status === 0) {
+      return 'Backend is unreachable.';
+    }
+
+    return 'Failed to load products. Please try again later.';
   }
 }

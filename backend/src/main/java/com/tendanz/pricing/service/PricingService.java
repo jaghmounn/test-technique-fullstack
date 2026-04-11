@@ -56,8 +56,78 @@ public class PricingService {
      */
     @Transactional
     public QuoteResponse calculateQuote(QuoteRequest request) {
-        // TODO: Implement this method
-        throw new UnsupportedOperationException("TODO: Implement calculateQuote");
+        log.info("Calculating quote for client: {}, age: {}, product: {}, zone: {}",
+                request.getClientName(), request.getClientAge(), request.getProductId(), request.getZoneCode());
+
+        // Step 1: Load entities
+        Product product = findProduct(request.getProductId());
+        Zone zone = findZone(request.getZoneCode());
+        PricingRule pricingRule = findPricingRule(product.getId());;
+
+        // Step 2: Determine age category
+        AgeCategory ageCategory = AgeCategory.fromAge(request.getClientAge());
+
+        // Step 3: Get age factor
+        BigDecimal ageFactor = getAgeFactor(pricingRule, ageCategory);
+        
+        // Step 4: Get base rate and zone coefficient
+        BigDecimal baseRate = pricingRule.getBaseRate();
+        BigDecimal zoneCoefficient = zone.getRiskCoefficient();
+
+        // Step 5: Calculate final price
+        BigDecimal finalPrice = calculateFinalPrice(baseRate, ageFactor, zoneCoefficient);
+
+        // Step 6: Build applied rules list
+        List<String> appliedRules = new ArrayList<>();
+        appliedRules.add("Product: " + product.getName());
+        appliedRules.add("Base Rate: " + baseRate + " TND");
+        appliedRules.add("Age Category: " + ageCategory.name() + " (Age " + request.getClientAge() + ")");
+        appliedRules.add("Age Factor: " + ageFactor);
+        appliedRules.add("Zone: " + zone.getName() + " (" + zone.getCode() + ")");
+        appliedRules.add("Zone Risk Coefficient: " + zoneCoefficient);
+        appliedRules.add("Calculation: " + baseRate + " × " + ageFactor + " × " + zoneCoefficient + " = " + finalPrice + " TND");
+
+        String rulesJson = convertRulesToJson(appliedRules);
+
+        // Step 7: Create and save Quote
+        Quote quote = Quote.builder()
+                .product(product)
+                .zone(zone)
+                .clientName(request.getClientName())
+                .clientAge(request.getClientAge())
+                .basePrice(baseRate)
+                .finalPrice(finalPrice)
+                .appliedRules(rulesJson)
+                .build();
+
+        Quote savedQuote = quoteRepository.save(quote);
+        log.info("Quote calculated and saved with ID: {}, Final Price: {}", savedQuote.getId(), finalPrice);
+
+        // Step 8: Return response
+        return mapToResponse(savedQuote, appliedRules);
+    }
+
+       
+     // Load Product by ID
+    private Product findProduct(Long productId) {
+        return productRepository.findById(productId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Product not found with id: " + productId));
+    }
+
+    
+     // Load Zone by code   
+    private Zone findZone(String zoneCode) {
+        return zoneRepository.findByCode(zoneCode)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Zone not found with code: " + zoneCode));
+    }
+
+     // Load PricingRule for a product
+    private PricingRule findPricingRule(Long productId) {
+        return pricingRuleRepository.findByProductId(productId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Pricing rule not found for product id: " + productId));
     }
 
     /**
@@ -75,6 +145,18 @@ public class PricingService {
             case SENIOR -> pricingRule.getAgeFactorSenior();
             case ELDERLY -> pricingRule.getAgeFactorElderly();
         };
+    }
+
+
+    private BigDecimal calculateFinalPrice(
+            BigDecimal baseRate,
+            BigDecimal ageFactor,
+            BigDecimal zoneCoefficient) {
+
+        return baseRate
+                .multiply(ageFactor)
+                .multiply(zoneCoefficient)
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     /**
@@ -145,5 +227,49 @@ public class PricingService {
             log.error("Error deserializing rules from JSON", e);
             return new ArrayList<>();
         }
+    }
+
+    /**
+     * Get all quotes from the database.
+     *
+     * @return list of all quote responses
+     */
+    public List<QuoteResponse> getAllQuotes() {
+        return quoteRepository.findAll().stream()
+                .map(quote -> {
+                    List<String> appliedRules = deserializeRules(quote.getAppliedRules());
+                    return mapToResponse(quote, appliedRules);
+                })
+                .toList();
+    }
+
+    /**
+     * Get quotes filtered by product ID.
+     *
+     * @param productId the product ID
+     * @return list of quote responses for the specified product
+     */
+    public List<QuoteResponse> getQuotesByProductId(Long productId) {
+        return quoteRepository.findByProductId(productId).stream()
+                .map(quote -> {
+                    List<String> appliedRules = deserializeRules(quote.getAppliedRules());
+                    return mapToResponse(quote, appliedRules);
+                })
+                .toList();
+    }
+
+    /**
+     * Get quotes with final price above a minimum threshold.
+     *
+     * @param minPrice the minimum price threshold
+     * @return list of quote responses with finalPrice >= minPrice
+     */
+    public List<QuoteResponse> getQuotesAbovePrice(Double minPrice) {
+        return quoteRepository.findByFinalPriceAbove(new java.math.BigDecimal(minPrice)).stream()
+                .map(quote -> {
+                    List<String> appliedRules = deserializeRules(quote.getAppliedRules());
+                    return mapToResponse(quote, appliedRules);
+                })
+                .toList();
     }
 }

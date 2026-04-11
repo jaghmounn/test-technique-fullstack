@@ -1,6 +1,10 @@
 package com.tendanz.pricing.repository;
 
+import com.tendanz.pricing.entity.PricingRule;
+import com.tendanz.pricing.entity.Product;
 import com.tendanz.pricing.entity.Quote;
+import com.tendanz.pricing.entity.Zone;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -23,6 +27,29 @@ import java.util.List;
 @Repository
 public interface QuoteRepository extends JpaRepository<Quote, Long> {
 
-    // TODO: Add custom query methods here
+    /**
+     * Find quotes by client name.
+     *
+     * @param clientName the client name to search for
+     * @return list of quotes for the specified client
+     */
+    List<Quote> findByClientName(String clientName);
+
+    /**
+     * Find quotes by product ID.
+     *
+     * @param productId the product ID
+     * @return list of quotes for the specified product
+     */
+    List<Quote> findByProductId(Long productId);
+
+    /**
+     * Find quotes with final price above a given threshold.
+     *
+     * @param minPrice the minimum price threshold
+     * @return list of quotes with finalPrice >= minPrice, ordered by price descending
+     */
+    @Query("SELECT q FROM Quote q WHERE q.finalPrice >= :minPrice ORDER BY q.finalPrice DESC")
+    List<Quote> findByFinalPriceAbove(@Param("minPrice") BigDecimal minPrice);   
 
 }

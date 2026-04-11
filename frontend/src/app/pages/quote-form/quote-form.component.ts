@@ -1,10 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { QuoteService } from '../../services/quote.service';
 import { ProductService } from '../../services/product.service';
 import { Product } from '../../models/product.model';
+import { Subject, takeUntil } from 'rxjs';
 
 /**
  * Available zones with their codes (must match backend data.sql)
@@ -37,14 +38,21 @@ const ZONES = [
   templateUrl: './quote-form.component.html',
   styleUrl: './quote-form.component.css'
 })
-export class QuoteFormComponent implements OnInit {
+export class QuoteFormComponent implements OnInit, OnDestroy {
   form: FormGroup;
   products: Product[] = [];
   zones = ZONES;
+
   loading = false;
   submitted = false;
+
   errorMessage: string | null = null;
   successMessage: string | null = null;
+
+  /**
+   * Used to properly unsubscribe from observables (prevents memory leaks)
+   */
+  private destroy$ = new Subject<void>();
 
   constructor(
     private fb: FormBuilder,
@@ -61,27 +69,86 @@ export class QuoteFormComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    // TODO: Load products from ProductService
-    // TODO: Populate this.products array
-    // TODO: Handle loading and error states
+    // 1. Load products from ProductService
+    // 2. Subscribe and populate this.products array
+    // 3. Handle errors
+
+    this.productService.getProducts()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (data) => {
+          this.products = data;
+        },
+        error: (err) => {
+          console.error('Failed to load products', err);
+          this.errorMessage = 'Unable to load products. Please try again later.';
+        }
+      });
   }
 
   /**
    * Submit the form
    *
-   * TODO: Implement form submission
-   * - Check if form is valid (mark all fields as touched if invalid)
-   * - Set loading state
-   * - Build QuoteRequest: { productId: number, zoneCode: string, clientName: string, clientAge: number }
-   * - Call quoteService.createQuote(request)
-   * - On success: show message, navigate to /quotes/{quoteId}
-   * - On error: show error message
-   * - Always reset loading state
+   * 1. Check if form is valid (mark all fields as touched if invalid)
+   * 2. Set this.submitted = true (for validation feedback)
+   * 3. If invalid, return
+   * 4. Set this.loading = true
+   * 5. Call this.quoteService.createQuote(this.form.value)
+   * 6. On success:
+   *    - Show success message
+   *    - Navigate to quote detail: this.router.navigate(['/quotes', response.id])
+   * 7. On error:
+   *    - Show error message
+   *    - Set this.loading = false
+   * 8. Unsubscribe properly (use takeUntilDestroyed or unsubscribe)
    */
   onSubmit(): void {
     this.submitted = true;
-    // TODO: Implement form submission
-    console.log('Form submitted (TODO: implement)');
+    this.errorMessage = null;
+    this.successMessage = null;
+
+    // 1. Validate form
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    // 2. Start loading
+    this.loading = true;
+
+    // 3. Build request manually (clean contract with backend)
+    const request = {
+      clientName: this.form.value.clientName,
+      productId: Number(this.form.value.productId),
+      zoneCode: this.form.value.zoneCode,
+      clientAge: Number(this.form.value.clientAge)
+    };
+
+    // 4. Call backend
+    this.quoteService.createQuote(request)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          this.loading = false;
+          this.successMessage = 'Quote created successfully!';
+
+          // Navigate to quote details page
+          this.router.navigate(['/quotes', response.quoteId]);
+        },
+        error: (err) => {
+          console.error('Quote creation failed', err);
+          this.errorMessage = 'Failed to create quote. Please try again.';
+          this.loading = false;
+        }
+      });
+  }
+
+  /**
+   * Cleanup subscriptions when component is destroyed
+   */
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   /**

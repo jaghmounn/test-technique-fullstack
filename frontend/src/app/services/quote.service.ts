@@ -10,7 +10,7 @@ import { QuoteRequest, QuoteResponse } from '../models/quote.model';
 })
 export class QuoteService {
   private readonly apiUrl = environment.apiUrl;
-  private readonly endpoint = '/api/quotes';
+  private readonly endpoint = '/quotes';
 
   constructor(private http: HttpClient) {}
 

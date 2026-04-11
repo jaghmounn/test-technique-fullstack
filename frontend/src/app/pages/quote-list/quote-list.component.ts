@@ -57,9 +57,51 @@ export class QuoteListComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // TODO: Load products for filter dropdown
-    // TODO: Load quotes from QuoteService
-    // TODO: Handle loading and error states
+    // Initial loading sequence
+    // First load products for dropdown, then quotes
+    this.loadProducts();
+    this.loadQuotes();
+  }
+
+  /**
+   * Load all quotes from backend
+   * Keeps UI reactive with loading + error handling
+   */
+  private loadQuotes(filters: any = null): void {
+    this.loading = true;
+    this.errorMessage = null;
+
+    this.quoteService.getQuotes(filters).subscribe({
+      next: (data: QuoteResponse[]) => {
+        this.quotes = data;
+        this.filteredQuotes = [...data];
+
+        // Apply current sorting after loading
+        this.sortQuotes();
+
+        this.loading = false;
+      },
+      error: (err) => {
+        console.error('Error loading quotes:', err);
+        this.errorMessage = 'Failed to load quotes. Please try again later.';
+        this.loading = false;
+      }
+    });
+  }
+
+  /**
+   * Load products for filter dropdown
+   */
+  private loadProducts(): void {
+    this.productService.getProducts().subscribe({
+      next: (data: Product[]) => {
+        this.products = data;
+      },
+      error: (err) => {
+        console.error('Error loading products:', err);
+        // Not blocking UI, just log error
+      }
+    });
   }
 
   /**
@@ -73,8 +115,33 @@ export class QuoteListComponent implements OnInit {
    * - Handle errors
    */
   applyFilters(): void {
-    // TODO: Implement filtering logic
-    console.log('Filters applied (TODO: implement)');
+    // Build dynamic filter object (only send defined values)
+    const filters: any = {};
+
+    if (this.selectedProductId !== null) {
+      filters.productId = this.selectedProductId;
+    }
+
+    if (this.minPrice !== null) {
+      filters.minPrice = this.minPrice;
+    }
+
+    // Small UX improvement: reset page state
+    this.loading = true;
+    this.errorMessage = null;
+
+    this.quoteService.getQuotes(filters).subscribe({
+      next: (data: QuoteResponse[]) => {
+        this.filteredQuotes = data;
+        this.sortQuotes();
+        this.loading = false;
+      },
+      error: (err) => {
+        console.error('Filter error:', err);
+        this.errorMessage = 'Failed to apply filters.';
+        this.loading = false;
+      }
+    });
   }
 
   /**
@@ -83,7 +150,9 @@ export class QuoteListComponent implements OnInit {
   resetFilters(): void {
     this.selectedProductId = null;
     this.minPrice = null;
-    // TODO: Reload all quotes
+
+    // Reload everything fresh
+    this.loadQuotes();
   }
 
   /**
@@ -108,7 +177,21 @@ export class QuoteListComponent implements OnInit {
    * - Apply sortDirection (asc/desc)
    */
   private sortQuotes(): void {
-    // TODO: Implement in-memory sorting of this.filteredQuotes
+    const direction = this.sortDirection === 'asc' ? 1 : -1;
+
+    this.filteredQuotes.sort((a, b) => {
+      if (this.sortField === 'date') {
+        const dateA = new Date(a.createdAt).getTime();
+        const dateB = new Date(b.createdAt).getTime();
+        return (dateA - dateB) * direction;
+      }
+
+      if (this.sortField === 'price') {
+        return (a.finalPrice - b.finalPrice) * direction;
+      }
+
+      return 0;
+    });
   }
 
   /**
@@ -118,6 +201,7 @@ export class QuoteListComponent implements OnInit {
    * Hint: use this.router.navigate(['/quotes', id])
    */
   viewQuote(id: number): void {
-    // TODO: Navigate to quote detail
+    // Clean navigation to detail page
+    this.router.navigate(['/quotes', id]);
   }
 }

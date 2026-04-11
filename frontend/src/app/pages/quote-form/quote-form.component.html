@@ -12,22 +12,48 @@
   </div>
 
   <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form">
-    <!-- Client Name -->
     <div class="form-group">
-      <label for="clientName">Client Name *</label>
+      <label for="customerName">Customer Name *</label>
       <input
         type="text"
-        id="clientName"
-        formControlName="clientName"
-        placeholder="Enter client name"
-        [class.invalid]="isFieldInvalid('clientName')"
+        id="customerName"
+        formControlName="customerName"
+        placeholder="Enter customer name"
+        [class.invalid]="isFieldInvalid('customerName')"
       />
-      <div *ngIf="isFieldInvalid('clientName')" class="form-error">
-        {{ getErrorMessage('clientName') }}
+      <div *ngIf="isFieldInvalid('customerName')" class="form-error">
+        {{ getErrorMessage('customerName') }}
       </div>
     </div>
 
-    <!-- Product -->
+    <div class="form-group">
+      <label for="email">Email *</label>
+      <input
+        type="email"
+        id="email"
+        formControlName="email"
+        placeholder="Enter email address"
+        [class.invalid]="isFieldInvalid('email')"
+      />
+      <div *ngIf="isFieldInvalid('email')" class="form-error">
+        {{ getErrorMessage('email') }}
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="phone">Phone *</label>
+      <input
+        type="tel"
+        id="phone"
+        formControlName="phone"
+        placeholder="Enter phone number"
+        [class.invalid]="isFieldInvalid('phone')"
+      />
+      <div *ngIf="isFieldInvalid('phone')" class="form-error">
+        {{ getErrorMessage('phone') }}
+      </div>
+    </div>
+
     <div class="form-group">
       <label for="productId">Product *</label>
       <select
@@ -36,7 +62,6 @@
         [class.invalid]="isFieldInvalid('productId')"
       >
         <option value="">-- Select Product --</option>
-        <!-- TODO: Populate with products from API -->
         <option *ngFor="let product of products" [value]="product.id">
           {{ product.name }}
         </option>
@@ -46,40 +71,78 @@
       </div>
     </div>
 
-    <!-- Zone -->
     <div class="form-group">
-      <label for="zoneCode">Zone *</label>
+      <label for="zone">Zone *</label>
       <select
-        id="zoneCode"
-        formControlName="zoneCode"
-        [class.invalid]="isFieldInvalid('zoneCode')"
+        id="zone"
+        formControlName="zone"
+        [class.invalid]="isFieldInvalid('zone')"
       >
         <option value="">-- Select Zone --</option>
         <option *ngFor="let zone of zones" [value]="zone.code">
           {{ zone.name }}
         </option>
       </select>
-      <div *ngIf="isFieldInvalid('zoneCode')" class="form-error">
-        {{ getErrorMessage('zoneCode') }}
+      <div *ngIf="isFieldInvalid('zone')" class="form-error">
+        {{ getErrorMessage('zone') }}
       </div>
     </div>
 
-    <!-- Client Age -->
     <div class="form-group">
-      <label for="clientAge">Client Age *</label>
+      <label for="age">Age *</label>
       <input
         type="number"
-        id="clientAge"
-        formControlName="clientAge"
-        placeholder="Enter age (18-99)"
-        [class.invalid]="isFieldInvalid('clientAge')"
+        id="age"
+        formControlName="age"
+        placeholder="Enter age (18-100)"
+        [class.invalid]="isFieldInvalid('age')"
       />
-      <div *ngIf="isFieldInvalid('clientAge')" class="form-error">
-        {{ getErrorMessage('clientAge') }}
+      <div *ngIf="isFieldInvalid('age')" class="form-error">
+        {{ getErrorMessage('age') }}
       </div>
     </div>
 
-    <!-- Submit Button -->
+    <div class="form-group">
+      <label for="insuredAmount">Insured Amount *</label>
+      <input
+        type="number"
+        id="insuredAmount"
+        formControlName="insuredAmount"
+        placeholder="Enter insured amount"
+        [class.invalid]="isFieldInvalid('insuredAmount')"
+      />
+      <div *ngIf="isFieldInvalid('insuredAmount')" class="form-error">
+        {{ getErrorMessage('insuredAmount') }}
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="startDate">Start Date *</label>
+      <input
+        type="date"
+        id="startDate"
+        formControlName="startDate"
+        [class.invalid]="isFieldInvalid('startDate')"
+      />
+      <div *ngIf="isFieldInvalid('startDate')" class="form-error">
+        {{ getErrorMessage('startDate') }}
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="duration">Duration (months) *</label>
+      <input
+        type="number"
+        id="duration"
+        formControlName="duration"
+        placeholder="Enter duration in months"
+        [class.invalid]="isFieldInvalid('duration')"
+      />
+      <div *ngIf="isFieldInvalid('duration')" class="form-error">
+        {{ getErrorMessage('duration') }}
+      </div>
+    </div>
+
     <div class="form-actions">
       <button
         type="submit"

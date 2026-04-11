@@ -61,10 +61,15 @@ export class QuoteFormComponent implements OnInit, OnDestroy {
     private router: Router
   ) {
     this.form = this.fb.group({
-      clientName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
+      customerName: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
+      email: ['', [Validators.required, Validators.email]],
+      phone: ['', [Validators.required]],
       productId: ['', [Validators.required]],
-      zoneCode: ['', [Validators.required]],
-      clientAge: ['', [Validators.required, Validators.min(18), Validators.max(99)]]
+      zone: ['', [Validators.required]],
+      age: ['', [Validators.required, Validators.min(18), Validators.max(100)]],
+      insuredAmount: ['', [Validators.required, Validators.min(1000)]],
+      startDate: ['', [Validators.required]],
+      duration: ['', [Validators.required, Validators.min(1)]]
     });
   }
 
@@ -118,10 +123,10 @@ export class QuoteFormComponent implements OnInit, OnDestroy {
 
     // 3. Build request manually (clean contract with backend)
     const request = {
-      clientName: this.form.value.clientName,
+      clientName: this.form.value.customerName,
       productId: Number(this.form.value.productId),
-      zoneCode: this.form.value.zoneCode,
-      clientAge: Number(this.form.value.clientAge)
+      zoneCode: this.form.value.zone,
+      clientAge: Number(this.form.value.age)
     };
 
     // 4. Call backend
@@ -175,6 +180,7 @@ export class QuoteFormComponent implements OnInit, OnDestroy {
     if (!field || !field.errors) return '';
 
     if (field.hasError('required')) return `This field is required`;
+    if (field.hasError('email')) return `Enter a valid email address`;
     if (field.hasError('minlength')) return `Minimum ${field.errors['minlength'].requiredLength} characters`;
     if (field.hasError('min')) return `Minimum value is ${field.errors['min'].min}`;
     if (field.hasError('max')) return `Maximum value is ${field.errors['max'].max}`;

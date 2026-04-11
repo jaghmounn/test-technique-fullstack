@@ -5,27 +5,12 @@ import { catchError } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { QuoteRequest, QuoteResponse } from '../models/quote.model';
 
-/**
- * Service for managing quotes
- * This service handles all API communication with the backend pricing engine
- *
- * TODO: Candidate must implement the following methods:
- * - createQuote(request: QuoteRequest): Observable<QuoteResponse>
- * - getQuote(id: number): Observable<QuoteResponse>
- * - getQuotes(filters?: {productId?: number, minPrice?: number}): Observable<QuoteResponse[]>
- *
- * Requirements:
- * - Use HttpClient for HTTP requests
- * - Use catchError operator to handle errors
- * - Base URL should be configurable via environment.apiUrl
- * - Handle error responses appropriately (log errors, throw user-friendly messages)
- */
 @Injectable({
   providedIn: 'root'
 })
 export class QuoteService {
   private readonly apiUrl = environment.apiUrl;
-  private readonly endpoint = '/quotes';
+  private readonly endpoint = '/api/quotes';
 
   constructor(private http: HttpClient) {}
 
@@ -39,11 +24,12 @@ export class QuoteService {
    * TODO: Implement this method
    */
   createQuote(request: QuoteRequest): Observable<QuoteResponse> {
-    // TODO: POST to ${this.apiUrl}${this.endpoint}
-    // TODO: Send request body
-    // TODO: Handle errors with catchError
-    // TODO: Provide error feedback to user
-    throw new Error('Method not implemented');
+    return this.http.post<QuoteResponse>(
+      `${this.apiUrl}${this.endpoint}`,
+      request
+    ).pipe(
+      catchError(this.handleError)
+    );
   }
 
   /**
@@ -56,9 +42,11 @@ export class QuoteService {
    * TODO: Implement this method
    */
   getQuote(id: number): Observable<QuoteResponse> {
-    // TODO: GET from ${this.apiUrl}${this.endpoint}/${id}
-    // TODO: Handle errors with catchError
-    throw new Error('Method not implemented');
+    return this.http.get<QuoteResponse>(
+      `${this.apiUrl}${this.endpoint}/${id}`
+    ).pipe(
+      catchError(this.handleError)
+    );
   }
 
   /**
@@ -73,11 +61,22 @@ export class QuoteService {
    * TODO: Implement this method
    */
   getQuotes(filters?: { productId?: number; minPrice?: number }): Observable<QuoteResponse[]> {
-    // TODO: GET from ${this.apiUrl}${this.endpoint}
-    // TODO: Build HttpParams with optional filters
-    // TODO: Pass params to HTTP request
-    // TODO: Handle errors with catchError
-    throw new Error('Method not implemented');
+    let params = new HttpParams();
+
+    if (filters?.productId !== undefined) {
+      params = params.set('productId', filters.productId);
+    }
+
+    if (filters?.minPrice !== undefined) {
+      params = params.set('minPrice', filters.minPrice);
+    }
+
+    return this.http.get<QuoteResponse[]>(
+      `${this.apiUrl}${this.endpoint}`,
+      { params }
+    ).pipe(
+      catchError(this.handleError)
+    );
   }
 
   /**
@@ -92,8 +91,20 @@ export class QuoteService {
    * - Return Observable error with appropriate message
    */
   private handleError(error: any): Observable<never> {
-    // TODO: Implement error handling
     console.error('Quote service error:', error);
-    return throwError(() => new Error('Failed to process quote'));
+
+    let message = 'Failed to process quote. Please try again later.';
+
+    if (error?.error?.message) {
+      message = error.error.message;
+    } else if (error.status === 0) {
+      message = 'Cannot connect to server.';
+    } else if (error.status >= 500) {
+      message = 'Server error occurred.';
+    } else if (error.status === 400) {
+      message = 'Invalid request.';
+    }
+
+    return throwError(() => new Error(message));
   }
 }

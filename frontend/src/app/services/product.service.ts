@@ -5,17 +5,6 @@ import { catchError } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { Product } from '../models/product.model';
 
-/**
- * Service for managing products (insurance products)
- *
- * TODO: Candidate must implement the following method:
- * - getProducts(): Observable<Product[]>
- *
- * Requirements:
- * - Use HttpClient for HTTP requests
- * - Use catchError operator to handle errors
- * - Base URL should be configurable via environment.apiUrl
- */
 @Injectable({
   providedIn: 'root'
 })
@@ -36,9 +25,15 @@ export class ProductService {
    * - Handle errors with catchError
    */
   getProducts(): Observable<Product[]> {
-    // TODO: GET from ${this.apiUrl}${this.endpoint}
-    // TODO: Handle errors with catchError
-    throw new Error('Method not implemented');
+    // 1. GET from ${this.apiUrl}/products
+    // 2. Handle errors with catchError
+    // 3. Return Observable<Product[]>
+
+    return this.http.get<Product[]>(
+      `${this.apiUrl}${this.endpoint}`
+    ).pipe(
+      catchError(this.handleError)
+    );
   }
 
   /**
@@ -51,6 +46,15 @@ export class ProductService {
    */
   private handleError(error: any): Observable<never> {
     console.error('Product service error:', error);
-    return throwError(() => new Error('Failed to load products'));
+
+    let message = 'Failed to load products. Please try again later.';
+
+    if (error?.error?.message) {
+      message = error.error.message;
+    } else if (error.status === 0) {
+      message = 'Backend is unreachable.';
+    }
+
+    return throwError(() => new Error(message));
   }
 }

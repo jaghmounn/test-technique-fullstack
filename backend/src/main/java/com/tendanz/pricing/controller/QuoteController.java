@@ -43,8 +43,9 @@ public class QuoteController {
      */
     @PostMapping
     public ResponseEntity<QuoteResponse> createQuote(@Valid @RequestBody QuoteRequest request) {
-        // TODO: Implement this endpoint
-        throw new UnsupportedOperationException("TODO: Implement createQuote endpoint");
+        log.info("Creating quote for client: {}", request.getClientName());
+        QuoteResponse response = pricingService.calculateQuote(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     /**
@@ -82,10 +83,31 @@ public class QuoteController {
      * @return list of quotes matching filters
      */
     @GetMapping
+
     public ResponseEntity<List<QuoteResponse>> getAllQuotes(
             @RequestParam(required = false) Long productId,
             @RequestParam(required = false) Double minPrice) {
-        // TODO: Implement filtering and retrieval logic
-        throw new UnsupportedOperationException("TODO: Implement getAllQuotes endpoint");
+        log.info("Fetching quotes with filters - productId: {}, minPrice: {}", productId, minPrice);
+
+        List<QuoteResponse> responses;
+
+        if (productId != null && minPrice != null) {
+            // Both filters: find quotes for product ID and above minPrice
+            List<QuoteResponse> productQuotes = pricingService.getQuotesByProductId(productId);
+            responses = productQuotes.stream()
+                    .filter(q -> q.getFinalPrice().doubleValue() >= minPrice)
+                    .toList();
+        } else if (productId != null) {
+            // Only productId filter
+            responses = pricingService.getQuotesByProductId(productId);
+        } else if (minPrice != null) {
+            // Only minPrice filter
+            responses = pricingService.getQuotesAbovePrice(minPrice);
+        } else {
+            // No filters: get all quotes
+            responses = pricingService.getAllQuotes();
+        }
+
+        return ResponseEntity.ok(responses);
     }
 }
